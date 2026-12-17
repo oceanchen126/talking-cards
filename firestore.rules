@@ -1,0 +1,10 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 只有你們兩個的帳號可以讀寫，其他人就算拿到網址也看不到
+    match /{document=**} {
+      allow read, write: if request.auth != null
+        && request.auth.token.email.lower() in ['韋如的email@gmail.com', '睿彣的email@gmail.com'];
+    }
+  }
+}

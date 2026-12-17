@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>每週談天抽卡</title>
+<meta name="theme-color" content="#1a1430">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="談天抽卡">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffe6d6,#1a1430);--ink:light-dark(#2a1a12,#f6ecff);--soft:light-dark(#7a5a48,#b9a9d6);--panel:light-dark(#fff6ef,#251d42);--line:light-dark(#f2c9b1,#3a2f63);--acc:#ff5c7a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;padding-top:env(safe-area-inset-top)}
+h1,h2,.kw{font-family:Huninn,"Noto Sans TC",sans-serif;font-weight:400}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:999px;border:0;padding:0 20px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1000px;margin:0 auto;padding:0 16px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.login{max-width:360px;margin:0 auto;padding:60px 16px;display:grid;gap:12px}
+.login h1{font-size:34px;margin:0 0 8px;text-align:center}
+.login input{min-height:48px;border-radius:14px;border:2px solid var(--line);background:var(--panel);padding:0 14px;font-size:16px}
+.login .err{color:var(--acc);font-size:14px;min-height:20px;margin:0}
+</style>
+<form class="login" id="login" hidden>
+  <h1>★ 談天抽卡</h1>
+  <input id="email" type="email" autocomplete="username" placeholder="Email" required>
+  <input id="pw" type="password" autocomplete="current-password" placeholder="密碼" required>
+  <button class="go" type="submit" style="background:var(--acc);color:#fff;font-weight:700">登入</button>
+  <p class="err" id="loginErr"></p>
+</form>
+
+<div id="app" hidden>
+<style>
+.stage{display:grid;place-items:center;padding:40px 0 8px}
+.deck{position:relative;width:min(260px,68vw);aspect-ratio:2/3;perspective:1200px}
+.back{position:absolute;inset:0;border-radius:22px;background:radial-gradient(1.5px 1.5px at 12% 18%,#fff 98%,#0000),radial-gradient(1px 1px at 82% 12%,#fff 98%,#0000),radial-gradient(2px 2px at 70% 30%,#ffe9a8 98%,#0000),radial-gradient(1px 1px at 25% 72%,#fff 98%,#0000),radial-gradient(1.5px 1.5px at 88% 80%,#fff 98%,#0000),radial-gradient(1px 1px at 45% 90%,#ffe9a8 98%,#0000),radial-gradient(1px 1px at 8% 50%,#fff 98%,#0000),radial-gradient(2px 2px at 60% 8%,#fff 98%,#0000),radial-gradient(1px 1px at 35% 40%,#fff 98%,#0000),radial-gradient(1.5px 1.5px at 92% 52%,#ffe9a8 98%,#0000),radial-gradient(ellipse at 30% 20%,#3b2d8f,#15103d 70%);background-size:120px 120px,90px 90px,140px 140px,110px 110px,130px 130px,100px 100px,80px 80px,150px 150px,70px 70px,160px 160px,100% 100%;border:8px solid var(--panel);box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.back::before{content:"✦";position:absolute;top:10px;left:14px;color:#ffd75e;font-size:20px}
+.back::after{content:"";position:absolute;inset:26% 16%;background:#ffd75e;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
+.back.s1{transform:rotate(-6deg) translate(-8px,6px)}.back.s2{transform:rotate(5deg) translate(8px,4px)}
+.card{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+.card.open{transform:rotateY(180deg)}
+.card.shuf{animation:shuf .6s ease-in-out 2}
+@keyframes shuf{0%,100%{transform:translateX(0) rotate(0)}25%{transform:translateX(-40px) rotate(-8deg)}75%{transform:translateX(40px) rotate(8deg)}}
+.card .back{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.face{position:absolute;inset:0;border-radius:22px;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:rotateY(180deg);background:var(--c,#ffb547);color:#2a1a12;border:8px solid var(--panel);display:flex;flex-direction:column;justify-content:center;align-items:center;padding:18px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.face::before,.face::after{content:"✦ ⋆";position:absolute;font-size:22px;letter-spacing:6px;opacity:.8}
+.face::before{top:12px;left:14px}.face::after{content:"⋆ ★";bottom:12px;right:14px}
+.face .kw::before{content:"★";display:block;font-size:26px;margin-bottom:8px;opacity:.85}
+.face .kw{font-size:clamp(28px,8vw,40px);line-height:1.15;overflow-wrap:anywhere}
+.face small{margin-top:14px;font-size:14px;opacity:.75}
+.acts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:28px 0 6px}
+.go{background:var(--acc);color:#fff;font-weight:700;font-size:18px;padding:0 32px}
+.ghost{background:transparent;border:2px solid var(--line)}
+.note{text-align:center;color:var(--soft);font-size:14px;margin:6px 0 0}
+</style>
+<section class="wrap">
+  <div class="stage">
+    <div class="deck">
+      <div class="back s1"></div><div class="back s2"></div>
+      <div class="card" id="card"><div class="back"></div><div class="face" id="face"><div class="kw" id="fkw"></div><small id="fby"></small></div></div>
+    </div>
+  </div>
+  <div class="acts">
+    <button class="go" id="drawBtn">抽一張</button>
+    <button class="ghost" id="redoBtn" hidden>不算，重抽</button>
+  </div>
+  <p class="note" id="status">載入卡池中…</p>
+</section>
+
+<style>
+.band{background:var(--panel);margin-top:32px;padding:28px 0 36px;border-top:2px solid var(--line)}
+.band h2{font-size:28px;line-height:1.1;margin:0 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:28px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row input{flex:1 1 180px;min-height:48px;font-size:16px;border-radius:14px;border:2px solid var(--line);background:var(--bg);padding:0 14px}
+.who{display:flex;gap:8px;margin:10px 0}
+.who button{background:var(--bg);border:2px solid var(--line)}
+.who button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.add{background:var(--ink);color:var(--bg);font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--c);color:#2a1a12;border-radius:12px;padding:6px 6px 6px 12px;font-size:15px}
+.chip i{font-style:normal;font-size:12px;opacity:.7}
+.chip button{min-height:32px;width:32px;padding:0;background:transparent;font-size:18px;line-height:1}
+.hist{list-style:none;padding:0;margin:0}
+.hist li{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.hist .d{color:var(--soft);font-size:14px}
+.hist .t{font:20px/1.3 Huninn,sans-serif}
+.dot{width:16px;height:16px;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);vertical-align:-1px;background:var(--c);display:inline-block;margin-right:6px}
+.empty{color:var(--soft);font-size:15px}
+.out{display:block;margin:28px auto 0;background:transparent;color:var(--soft);font-size:14px}
+</style>
+<section class="band">
+  <div class="wrap grid">
+    <div>
+      <h2>放一張卡進去</h2>
+      <form id="addForm" class="row">
+        <input id="kw" maxlength="30" placeholder="例如：第一次約會、夢想的家、最近的煩惱" autocomplete="off">
+        <button class="add" type="submit">加入</button>
+      </form>
+      <div class="who" id="who" role="group" aria-label="誰放的"></div>
+      <div class="chips" id="chips"></div>
+    </div>
+    <div>
+      <h2>我們聊過的</h2>
+      <ul class="hist" id="hist"></ul>
+    </div>
+  </div>
+  <button class="out" id="logout" type="button">登出</button>
+</section>
+</div>
+
+<script type="module">
+// ======== 1. 把 Firebase 給你的設定貼在這裡 ========
+const firebaseConfig = {
+  apiKey: "AIzaSyBwmM7rfP2BvJQmDhX0Fup5iIlVK0TPXSw",
+  authDomain: "card-project610126.firebaseapp.com",
+  projectId: "card-project610126",
+  storageBucket: "card-project610126.firebasestorage.app",
+  messagingSenderId: "562279854930",
+  appId: "1:562279854930:web:e2ced3ca971d058d57c08b"
+};
+// ======== 2. 兩個人的登入 Email（用來自動選「誰放的」）========
+const EMAILS = { a: "legend0625@gmail.com", b: "isabelly3527170@gmail.com" };
+// ==================================================
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { initializeFirestore, persistentLocalCache, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const fb = initializeApp(firebaseConfig);
+const auth = getAuth(fb);
+const db = initializeFirestore(fb, { localCache: persistentLocalCache() });
+
+const NAMES={a:'韋如',b:'睿彣'};
+const COLORS=['#ff7a59','#ffc94a','#5cc8a8','#6fb2ff','#c58bff','#ff9cbd'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const col=c=>(COLORS[c%6]||COLORS[0]);
+
+let S={cards:{},draws:{},who:'a'},loaded=false,unsubs=[];
+const status=t=>{$('status').textContent=t};
+
+async function put(c,id,data){try{await setDoc(doc(db,c,id),data)}catch(e){status('存檔失敗，請再試一次')}}
+async function del(c,id){try{await deleteDoc(doc(db,c,id))}catch(e){status('刪除失敗，請再試一次')}}
+
+function render(){
+  $('who').innerHTML=['a','b'].map(k=>`<button type="button" data-k="${k}" aria-pressed="${S.who===k}">${NAMES[k]}放的</button>`).join('');
+  const cards=Object.entries(S.cards).sort((x,y)=>(x[1].at||0)-(y[1].at||0));
+  $('chips').innerHTML=cards.length?cards.map(([id,c])=>`<span class="chip" style="--c:${col(c.color)}">${esc(c.text)} <i>${esc(NAMES[c.by])}</i><button type="button" data-del="${esc(id)}" aria-label="刪除 ${esc(c.text)}">×</button></span>`).join(''):'<p class="empty">卡池還是空的，先各放幾張吧。</p>';
+  const draws=Object.entries(S.draws).sort((x,y)=>(y[1].at||0)-(x[1].at||0));
+  $('hist').innerHTML=draws.map(([,d])=>`<li><span class="d">${esc(d.date)}</span><span class="t"><span class="dot" style="--c:${col(d.color)}"></span>${esc(d.text)}</span></li>`).join('');
+  if(loaded)status(`卡池 ${cards.length} 張`);
+}
+
+let last=null;
+$('drawBtn').addEventListener('click',()=>{
+  const pool=Object.entries(S.cards);
+  if(!pool.length){status('先放幾張卡進卡池吧。');return}
+  const card=$('card');
+  card.classList.remove('open');
+  $('drawBtn').disabled=true;
+  setTimeout(()=>card.classList.add('shuf'),50);
+  const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  setTimeout(()=>{
+    card.classList.remove('shuf');
+    const [id,c]=pool[Math.floor(Math.random()*pool.length)];
+    $('face').style.setProperty('--c',col(c.color));
+    $('fkw').textContent=c.text;
+    $('fby').textContent=NAMES[c.by]+' 放的卡';
+    card.classList.add('open');
+    const did=uid();last={did};
+    put('draws',did,{cardId:id,text:c.text,color:c.color,by:c.by,date:today(),at:Date.now()});
+    $('redoBtn').hidden=false;$('drawBtn').disabled=false;$('drawBtn').textContent='再抽一張';
+  },reduce?100:1250);
+});
+$('redoBtn').addEventListener('click',async()=>{
+  if(!last)return;const l=last;last=null;
+  await del('draws',l.did);
+  $('redoBtn').hidden=true;$('drawBtn').click();
+});
+$('addForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const t=$('kw').value.trim();if(!t)return;
+  put('cards',uid(),{text:t.slice(0,30),by:S.who,color:Math.floor(Math.random()*6),at:Date.now()});
+  $('kw').value='';$('kw').focus();
+});
+$('who').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.who=b.dataset.k;render()}});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b)del('cards',b.dataset.del)});
+
+// login
+$('login').addEventListener('submit',async e=>{
+  e.preventDefault();$('loginErr').textContent='';
+  try{await signInWithEmailAndPassword(auth,$('email').value.trim(),$('pw').value);$('pw').value=''}
+  catch(err){$('loginErr').textContent='登入失敗，請確認 Email 和密碼。'}
+});
+$('logout').addEventListener('click',()=>signOut(auth));
+
+onAuthStateChanged(auth,user=>{
+  unsubs.forEach(u=>u());unsubs=[];
+  if(!user){$('login').hidden=false;$('app').hidden=true;return}
+  $('login').hidden=true;$('app').hidden=false;
+  const em=(user.email||'').toLowerCase();
+  if(em===EMAILS.b.toLowerCase())S.who='b';else if(em===EMAILS.a.toLowerCase())S.who='a';
+  loaded=false;render();
+  const t=setTimeout(()=>{if(!loaded)status('連線較慢，卡池還在載入…')},10000);
+  const fail=()=>status('讀取失敗：這個帳號可能沒有權限。');
+  const sub=key=>onSnapshot(collection(db,key),snap=>{const o={};snap.forEach(d=>{o[d.id]=d.data()});S[key]=o;loaded=true;clearTimeout(t);render()},fail);
+  unsubs.push(sub('cards'),sub('draws'));
+});
+
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
